@@ -549,3 +549,16 @@ export function repeatedWarningCount(warnings: string[]): number {
   const unique = new Set(warnings.map((warning) => warning.trim().toLowerCase()).filter(Boolean));
   return unique.size;
 }
+
+export function healthLabel(tvlChangePct: number): string {
+  if (tvlChangePct >= 10) return 'accelerating';
+  if (tvlChangePct >= 0) return 'stable';
+  if (tvlChangePct >= -10) return 'softening';
+  return 'declining';
+}
+
+export function confidenceLabel(confidence: number): string {
+  if (confidence >= 85) return 'high';
+  if (confidence >= 65) return 'moderate';
+  return 'low';
+}

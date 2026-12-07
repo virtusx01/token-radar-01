@@ -32,6 +32,8 @@ import {
   RISK_MATRIX,
   escalationRule,
   repeatedWarningCount,
+  healthLabel,
+  confidenceLabel,
   validateStrategySignal,
   weeklyCheckList,
 } from './lib/strategy.ts';
@@ -94,6 +96,14 @@ for (const row of board) {
   RISK_MATRIX.length;
   escalationRule(0);
   repeatedWarningCount([]);
+  healthLabel(row.change_7d ?? 0);
+  confidenceLabel(buildStrategySignal({
+    tvlUsd: row.tvl_usd,
+    change7d: row.change_7d,
+    ageDays: row.age_days,
+    category: row.category,
+    chain: row.chains[0] ?? null,
+  }).confidence);
 }
 
 mkdirSync(out, { recursive: true });
