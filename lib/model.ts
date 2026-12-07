@@ -53,12 +53,12 @@ export interface ModelConstants {
 }
 
 export const MODEL: ModelConstants = {
-  base_multiple: 0.25,
-  growth_weight: 0.5,
+  base_multiple: 0.28,
+  growth_weight: 0.42,
   growth_floor: -60,
   growth_cap: 120,
-  maturity_floor: 0.6,
-  maturity_range: 0.4,
+  maturity_floor: 0.62,
+  maturity_range: 0.38,
   maturity_days: 1095,
   unknown_age_days: 365,
 };

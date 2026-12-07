@@ -28,6 +28,20 @@ body {
   background: var(--canvas);
   color: var(--ink);
   font: 400 15px/1.5 var(--font-body);
+}
+
+@media (max-width: 760px) {
+  .top-meta { display: none; }
+  .lede { grid-template-columns: 1fr; }
+  .controls { grid-template-columns: 1fr; }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .table-wrap { overflow-x: auto; }
+}
+
+@media print {
+  body { background: #fff; }
+  .controls { display: none; }
+  .drawer { position: static; width: 100%; }
   text-wrap: pretty;
 }
 h1, h2, h3 { margin: 0; letter-spacing: -0.02em; text-wrap: balance; }

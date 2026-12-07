@@ -51,7 +51,13 @@ if (issue !== null) {
 }
 
 mkdirSync(out, { recursive: true });
-writeFileSync(join(out, 'board.json'), `${JSON.stringify({ rows: board })}\n`);
+const boardOutput = {
+  generated_at: snapshot.as_of,
+  model: 'radar-1',
+  methodology: 'Watchlist coverage plus TVL, weekly growth, and protocol maturity.',
+  rows: board,
+};
+writeFileSync(join(out, 'board.json'), `${JSON.stringify(boardOutput)}\n`);
 writeFileSync(join(out, 'data.js'), dataScript(radar));
 
 /** Copy one directory's regular files into `to`, skipping names that start with a dot. */
