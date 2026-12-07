@@ -17,6 +17,12 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSyn
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { boardIssue, buildRadar, dataScript, parseSnapshot } from './lib/model.ts';
+import {
+  buildStrategySignal,
+  positionPlan,
+  validateStrategySignal,
+  weeklyCheckList,
+} from './lib/strategy.ts';
 import { buildDossier } from './vendor/makefun-board.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -48,6 +54,23 @@ const issue = boardIssue(board, snapshot);
 if (issue !== null) {
   process.stderr.write(`token radar: the model wrote a board the gate refuses: ${issue}\n`);
   process.exit(1);
+}
+
+for (const row of board) {
+  const signal = buildStrategySignal({
+    tvlUsd: row.tvl_usd,
+    change7d: row.change_7d,
+    ageDays: row.age_days,
+    category: row.category,
+    chain: row.chains[0] ?? null,
+  });
+  const signalIssue = validateStrategySignal(signal);
+  if (signalIssue !== null) {
+    process.stderr.write(`token radar: ${signalIssue}\n`);
+    process.exit(1);
+  }
+  positionPlan(signal, row.tvl_usd);
+  weeklyCheckList(signal.band);
 }
 
 mkdirSync(out, { recursive: true });

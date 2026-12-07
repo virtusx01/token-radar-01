@@ -1,0 +1,312 @@
+export interface StrategyContext {
+  tvlUsd: number;
+  change7d: number | null;
+  ageDays: number | null;
+  category: string | null;
+  chain: string | null;
+}
+
+export type RiskBand = 'conservative' | 'balanced' | 'speculative';
+
+export interface StrategySignal {
+  score: number;
+  band: RiskBand;
+  label: string;
+  rationale: string[];
+  confidence: number;
+}
+
+const clamp = (value: number, low: number, high: number): number =>
+  Math.max(low, Math.min(high, value));
+
+export function tvlTiers(tvlUsd: number): string {
+  if (tvlUsd >= 1_000_000_000) return 'mega-liquidity';
+  if (tvlUsd >= 100_000_000) return 'deep-liquidity';
+  if (tvlUsd >= 20_000_000) return 'established';
+  if (tvlUsd >= 5_000_000) return 'emerging';
+  return 'early';
+}
+
+export function categoryRisk(category: string | null): number {
+  const value = (category ?? 'other').toLowerCase();
+  if (value.includes('stable')) return 0.35;
+  if (value.includes('lend') || value.includes('cdp')) return 0.45;
+  if (value.includes('dex') || value.includes('yield')) return 0.55;
+  if (value.includes('bridge') || value.includes('staking')) return 0.65;
+  if (value.includes('derivative') || value.includes('perpetual')) return 0.75;
+  if (value.includes('prediction')) return 0.82;
+  return 0.60;
+}
+
+export function growthSignal(change7d: number | null): number {
+  if (change7d === null) return 0.5;
+  if (change7d >= 50) return 1.0;
+  if (change7d >= 20) return 0.88;
+  if (change7d >= 5) return 0.76;
+  if (change7d >= 0) return 0.62;
+  if (change7d >= -10) return 0.48;
+  if (change7d >= -30) return 0.34;
+  return 0.18;
+}
+
+export function maturitySignal(ageDays: number | null): number {
+  if (ageDays === null) return 0.55;
+  if (ageDays >= 1095) return 0.92;
+  if (ageDays >= 730) return 0.82;
+  if (ageDays >= 365) return 0.72;
+  if (ageDays >= 180) return 0.58;
+  if (ageDays >= 60) return 0.44;
+  return 0.30;
+}
+
+export function liquiditySignal(tvlUsd: number): number {
+  if (tvlUsd >= 5_000_000_000) return 1.00;
+  if (tvlUsd >= 1_000_000_000) return 0.92;
+  if (tvlUsd >= 250_000_000) return 0.82;
+  if (tvlUsd >= 50_000_000) return 0.70;
+  if (tvlUsd >= 10_000_000) return 0.58;
+  return 0.45;
+}
+
+export function chainDiversity(chains: string[] | null): number {
+  if (!chains || chains.length === 0) return 0.45;
+  if (chains.length >= 8) return 1.00;
+  if (chains.length >= 5) return 0.88;
+  if (chains.length >= 3) return 0.76;
+  if (chains.length === 2) return 0.64;
+  return 0.52;
+}
+
+export function buildStrategySignal(context: StrategyContext): StrategySignal {
+  const liquidity = liquiditySignal(context.tvlUsd);
+  const growth = growthSignal(context.change7d);
+  const maturity = maturitySignal(context.ageDays);
+  const risk = categoryRisk(context.category);
+  const chain = context.chain ? chainDiversity([context.chain]) : 0.52;
+  const raw = liquidity * 0.36 + growth * 0.28 + maturity * 0.20 + (1 - risk) * 0.16;
+  const score = Math.round(clamp(raw * 100, 1, 99));
+  const confidence = Math.round(clamp(
+    liquidity * 42 +
+      growth * 24 +
+      maturity * 20 +
+      chain * 14,
+    20,
+    98,
+  ));
+
+  let band: RiskBand;
+  let label: string;
+  if (score >= 72) {
+    band = 'conservative';
+    label = 'watch closely';
+  } else if (score >= 48) {
+    band = 'balanced';
+    label = 'qualify before acting';
+  } else {
+    band = 'speculative';
+    label = 'small, experimental position';
+  }
+
+  const rationale: string[] = [];
+  rationale.push(`Liquidity tier: ${tvlTiers(context.tvlUsd)}.`);
+  if (context.change7d === null) {
+    rationale.push('Recent growth is unknown, so momentum adds no confidence.');
+  } else if (context.change7d >= 5) {
+    rationale.push('Positive seven-day momentum improves the launch case.');
+  } else if (context.change7d < 0) {
+    rationale.push('Negative seven-day momentum requires a smaller starting size.');
+  } else {
+    rationale.push('Seven-day growth is flat and remains neutral.');
+  }
+  rationale.push(`Category risk adjustment: ${Math.round(risk * 100)} points.`);
+  if (context.ageDays === null) {
+    rationale.push('Protocol age is unknown; verify operating history manually.');
+  } else if (context.ageDays >= 365) {
+    rationale.push('The protocol has a mature operating history.');
+  } else {
+    rationale.push('The protocol is relatively young and needs closer monitoring.');
+  }
+
+  return { score, band, label, rationale, confidence };
+}
+
+export function rankStrategySignals(signals: StrategySignal[]): StrategySignal[] {
+  return [...signals].sort((left, right) =>
+    right.score - left.score ||
+    right.confidence - left.confidence ||
+    left.band.localeCompare(right.band),
+  );
+}
+
+export function formatSignalScore(score: number): string {
+  return `${clamp(Math.round(score), 0, 100).toString().padStart(2, '0')}/100`;
+}
+
+export interface PositionPlan {
+  startingUsd: number;
+  maxUsd: number;
+  holdDays: number;
+  reviewDays: number;
+  stopLossPct: number;
+}
+
+export function positionPlan(signal: StrategySignal, tvlUsd: number): PositionPlan {
+  const scale = tvlUsd >= 1_000_000_000 ? 1.0 : tvlUsd >= 100_000_000 ? 0.72 : 0.48;
+  if (signal.band === 'conservative') {
+    return {
+      startingUsd: Math.round(100 * scale),
+      maxUsd: Math.round(300 * scale),
+      holdDays: 60,
+      reviewDays: 7,
+      stopLossPct: 20,
+    };
+  }
+  if (signal.band === 'balanced') {
+    return {
+      startingUsd: Math.round(50 * scale),
+      maxUsd: Math.round(150 * scale),
+      holdDays: 45,
+      reviewDays: 5,
+      stopLossPct: 30,
+    };
+  }
+  return {
+    startingUsd: Math.round(25 * scale),
+    maxUsd: Math.round(75 * scale),
+    holdDays: 30,
+    reviewDays: 3,
+    stopLossPct: 40,
+  };
+}
+
+export function weeklyCheckList(band: RiskBand): string[] {
+  const common = [
+    'Verify the protocol homepage and official documentation.',
+    'Check whether a governance or token proposal exists.',
+    'Record wallet balances before and after the activity.',
+  ];
+  if (band === 'conservative') {
+    return [
+      ...common,
+      'Maintain the position only while TVL remains stable.',
+      'Review official social channels for product milestones.',
+    ];
+  }
+  if (band === 'balanced') {
+    return [
+      ...common,
+      'Pause expansion if weekly TVL falls by more than 15 percent.',
+      'Watch incentive emissions and unlock schedules.',
+    ];
+  }
+  return [
+    ...common,
+    'Use the smallest qualifying position.',
+    'Exit immediately if liquidity or contract warnings appear.',
+  ];
+}
+
+export function validateStrategySignal(signal: StrategySignal): string | null {
+  if (!Number.isFinite(signal.score) || signal.score < 0 || signal.score > 100) {
+    return 'strategy score must be between 0 and 100';
+  }
+  if (!Number.isFinite(signal.confidence) || signal.confidence < 0 || signal.confidence > 100) {
+    return 'strategy confidence must be between 0 and 100';
+  }
+  if (!['conservative', 'balanced', 'speculative'].includes(signal.band)) {
+    return 'strategy risk band is invalid';
+  }
+  if (signal.rationale.length < 3) {
+    return 'strategy rationale is incomplete';
+  }
+  return null;
+}
+
+export interface SecurityCheck {
+  name: string;
+  question: string;
+  severity: 'low' | 'medium' | 'high';
+}
+
+export const SECURITY_CHECKS: SecurityCheck[] = [
+  {
+    name: 'official-links',
+    question: 'Does the protocol page lead only to official, independently verified domains?',
+    severity: 'high',
+  },
+  {
+    name: 'contract-verification',
+    question: 'Are deployed contracts verified and readable on the relevant explorer?',
+    severity: 'high',
+  },
+  {
+    name: 'admin-controls',
+    question: 'Can a team key or multisig withdraw, pause, or change major protocol terms?',
+    severity: 'high',
+  },
+  {
+    name: 'oracle-dependency',
+    question: 'Which oracle feeds price assets and what fallback exists during outages?',
+    severity: 'medium',
+  },
+  {
+    name: 'token-schedule',
+    question: 'Has the team disclosed incentives, vesting, governance, or token launch terms?',
+    severity: 'medium',
+  },
+  {
+    name: 'bridge-exposure',
+    question: 'Does the strategy require a bridge or third-party wrapped asset?',
+    severity: 'high',
+  },
+  {
+    name: 'liquidity-withdrawal',
+    question: 'Can users withdraw in normal conditions and during a market shock?',
+    severity: 'high',
+  },
+];
+
+export interface ScenarioResult {
+  name: string;
+  tvlMultiple: number;
+  growthMultiple: number;
+  impliedMultiple: number;
+}
+
+export function runSimpleScenarios(tvlUsd: number, growthPct: number | null): ScenarioResult[] {
+  const growth = growthPct ?? 0;
+  const scenarios: Array<[string, number, number]> = [
+    ['downside', 0.75, Math.min(growth, 0) * 0.5],
+    ['base', 1.0, growth * 0.5],
+    ['upside', 1.35, Math.max(growth, 0) * 0.75],
+  ];
+  return scenarios.map(([name, tvlMultiple, growthMultiple]) => ({
+    name,
+    tvlMultiple,
+    growthMultiple,
+    impliedMultiple: tvlMultiple * (1 + growthMultiple / 100),
+  }));
+}
+
+export function formatUsdMillions(tvlUsd: number): string {
+  if (tvlUsd >= 1_000_000_000) {
+    return `$${(tvlUsd / 1_000_000_000).toFixed(2)}B`;
+  }
+  if (tvlUsd >= 1_000_000) {
+    return `$${(tvlUsd / 1_000_000).toFixed(1)}M`;
+  }
+  if (tvlUsd >= 1_000) {
+    return `$${(tvlUsd / 1_000).toFixed(1)}K`;
+  }
+  return `$${Math.max(0, Math.round(tvlUsd))}`;
+}
+
+export function categoryLabel(category: string | null): string {
+  const value = (category ?? '').trim();
+  return value ? value : 'Uncategorized';
+}
+
+export function chainLabel(chain: string | null): string {
+  const value = (chain ?? '').trim();
+  return value ? value : 'Unknown chain';
+}
