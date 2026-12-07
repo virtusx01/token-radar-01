@@ -562,3 +562,7 @@ export function confidenceLabel(confidence: number): string {
   if (confidence >= 65) return 'moderate';
   return 'low';
 }
+
+export function protocolStatusLabel(hasToken: boolean): string {
+  return hasToken ? 'live-token' : 'pre-token';
+}

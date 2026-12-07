@@ -34,6 +34,7 @@ import {
   repeatedWarningCount,
   healthLabel,
   confidenceLabel,
+  protocolStatusLabel,
   validateStrategySignal,
   weeklyCheckList,
 } from './lib/strategy.ts';
@@ -104,6 +105,7 @@ for (const row of board) {
     category: row.category,
     chain: row.chains[0] ?? null,
   }).confidence);
+  protocolStatusLabel(false);
 }
 
 mkdirSync(out, { recursive: true });
