@@ -19,6 +19,8 @@ import { fileURLToPath } from 'node:url';
 import { boardIssue, buildRadar, dataScript, parseSnapshot } from './lib/model.ts';
 import {
   buildStrategySignal,
+  launchChecklistForBand,
+  estimateMonthlyGas,
   positionPlan,
   validateStrategySignal,
   weeklyCheckList,
@@ -71,6 +73,8 @@ for (const row of board) {
   }
   positionPlan(signal, row.tvl_usd);
   weeklyCheckList(signal.band);
+  launchChecklistForBand(signal.band);
+  estimateMonthlyGas(row.chains[0] ?? null, 4);
 }
 
 mkdirSync(out, { recursive: true });

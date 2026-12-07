@@ -310,3 +310,84 @@ export function chainLabel(chain: string | null): string {
   const value = (chain ?? '').trim();
   return value ? value : 'Unknown chain';
 }
+
+export interface LaunchChecklistItem {
+  id: string;
+  title: string;
+  description: string;
+  severity: 'required' | 'recommended';
+}
+
+export const LAUNCH_CHECKLIST: LaunchChecklistItem[] = [
+  {
+    id: 'read-contract',
+    title: 'Read the protocol contract',
+    description: 'Confirm that rewards, deposits, upgrades, and withdrawals match the protocol documentation.',
+    severity: 'required',
+  },
+  {
+    id: 'verify-team',
+    title: 'Verify the team',
+    description: 'Check public project accounts, team identities, audits, and published incident history.',
+    severity: 'required',
+  },
+  {
+    id: 'check-liquidity',
+    title: 'Check exit liquidity',
+    description: 'Measure available liquidity for both the deposited and receipt assets.',
+    severity: 'required',
+  },
+  {
+    id: 'confirm-chain',
+    title: 'Confirm the deployment chain',
+    description: 'Use the same mainnet chain shown by the protocol and verify the wallet network.',
+    severity: 'required',
+  },
+  {
+    id: 'record-wallet',
+    title: 'Record the wallet activity',
+    description: 'Save transaction hashes, timestamps, positions, and every claimed reward.',
+    severity: 'recommended',
+  },
+  {
+    id: 'set-review',
+    title: 'Set a review date',
+    description: 'Add calendar reminders for TVL, incentive, governance, and unlock reviews.',
+    severity: 'recommended',
+  },
+];
+
+export function launchChecklistForBand(band: RiskBand): LaunchChecklistItem[] {
+  if (band === 'speculative') {
+    return LAUNCH_CHECKLIST.filter((item) => item.severity === 'required');
+  }
+  if (band === 'balanced') {
+    return [...LAUNCH_CHECKLIST];
+  }
+  return [
+    ...LAUNCH_CHECKLIST,
+    {
+      id: 'stability-review',
+      title: 'Run a stability review',
+      description: 'Compare a trailing stability period before increasing position size.',
+      severity: 'recommended',
+    },
+  ];
+}
+
+export function estimateMonthlyGas(chain: string | null, actionsPerMonth: number): number {
+  const chainName = (chain ?? '').toLowerCase();
+  const base = chainName.includes('ethereum') ? 18 :
+    chainName.includes('arbitrum') ? 3 :
+      chainName.includes('optimism') || chainName.includes('base') ? 2 :
+        chainName.includes('solana') ? 0.12 : 5;
+  return Math.round(base * Math.max(1, actionsPerMonth) * 100) / 100;
+}
+
+export function shouldIncreasePosition(signal: StrategySignal, tvlChangePct: number): boolean {
+  if (signal.band === 'speculative') return false;
+  if (signal.confidence < 65) return false;
+  if (tvlChangePct < -10) return false;
+  if (tvlChangePct > 40) return false;
+  return signal.score >= 68;
+}
