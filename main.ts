@@ -22,6 +22,8 @@ import {
   launchChecklistForBand,
   estimateMonthlyGas,
   positionPlan,
+  reviewCadenceForBand,
+  summarizeBand,
   validateStrategySignal,
   weeklyCheckList,
 } from './lib/strategy.ts';
@@ -75,6 +77,8 @@ for (const row of board) {
   weeklyCheckList(signal.band);
   launchChecklistForBand(signal.band);
   estimateMonthlyGas(row.chains[0] ?? null, 4);
+  reviewCadenceForBand(signal.band);
+  summarizeBand(signal.band);
 }
 
 mkdirSync(out, { recursive: true });

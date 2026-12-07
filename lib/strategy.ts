@@ -391,3 +391,37 @@ export function shouldIncreasePosition(signal: StrategySignal, tvlChangePct: num
   if (tvlChangePct > 40) return false;
   return signal.score >= 68;
 }
+
+export interface ReviewCadence {
+  intervalDays: number;
+  checks: string[];
+  escalation: string;
+}
+
+export function reviewCadenceForBand(band: RiskBand): ReviewCadence {
+  if (band === 'conservative') {
+    return {
+      intervalDays: 7,
+      checks: ['TVL', 'weekly growth', 'contract changes', 'governance proposals'],
+      escalation: 'Reduce size if two core metrics deteriorate.',
+    };
+  }
+  if (band === 'balanced') {
+    return {
+      intervalDays: 5,
+      checks: ['TVL', 'liquidity', 'rewards', 'withdrawal status'],
+      escalation: 'Pause the next action after a single failed safety check.',
+    };
+  }
+  return {
+    intervalDays: 3,
+    checks: ['contract state', 'site authenticity', 'exit liquidity', 'position size'],
+    escalation: 'Exit rather than add capital on an unresolved warning.',
+  };
+}
+
+export function summarizeBand(band: RiskBand): string {
+  if (band === 'conservative') return 'Established protocol with a comparatively stronger launch signal.';
+  if (band === 'balanced') return 'Mixed evidence that warrants measured qualification.';
+  return 'Weak or incomplete evidence that warrants only an experimental position.';
+}
