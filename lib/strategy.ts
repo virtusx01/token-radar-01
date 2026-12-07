@@ -566,3 +566,7 @@ export function confidenceLabel(confidence: number): string {
 export function protocolStatusLabel(hasToken: boolean): string {
   return hasToken ? 'live-token' : 'pre-token';
 }
+
+export function validateProtocolStatus(hasToken: boolean): boolean {
+  return typeof hasToken === 'boolean';
+}
