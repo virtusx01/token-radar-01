@@ -457,3 +457,39 @@ export function fundingGuardrails(band: RiskBand): FundingGuardrail {
 export function protocolNameForDisplay(name: string): string {
   return name.trim().replace(/\s+/g, ' ').slice(0, 80);
 }
+
+export interface ActivityBudget {
+  weeklyUsd: number;
+  monthlyUsd: number;
+  annualUsd: number;
+}
+
+export function activityBudget(startingUsd: number, actionsPerMonth: number, gasPerAction: number): ActivityBudget {
+  const weeklyUsd = startingUsd * 0.05 + actionsPerMonth * gasPerAction / 4;
+  const monthlyUsd = startingUsd * 0.20 + actionsPerMonth * gasPerAction;
+  const annualUsd = monthlyUsd * 12;
+  return {
+    weeklyUsd: Math.round(weeklyUsd * 100) / 100,
+    monthlyUsd: Math.round(monthlyUsd * 100) / 100,
+    annualUsd: Math.round(annualUsd * 100) / 100,
+  };
+}
+
+export const ACTIVITY_LEVELS = ['daily', 'weekly', 'monthly', 'one-time'] as const;
+
+export type ActivityLevel = typeof ACTIVITY_LEVELS[number];
+
+export function normalizeActivityLevel(value: string | null): ActivityLevel {
+  const valueName = (value ?? '').toLowerCase();
+  if (ACTIVITY_LEVELS.includes(valueName as ActivityLevel)) {
+    return valueName as ActivityLevel;
+  }
+  return 'weekly';
+}
+
+export function activityReminder(activity: ActivityLevel): string {
+  if (activity === 'daily') return 'Review position safety and transaction alerts every day.';
+  if (activity === 'weekly') return 'Record activity and review protocol status once each week.';
+  if (activity === 'monthly') return 'Review incentives and TVL on a monthly calendar.';
+  return 'Use only the first qualifying action and record the final exit.';
+}

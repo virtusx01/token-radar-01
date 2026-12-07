@@ -26,6 +26,9 @@ import {
   summarizeBand,
   fundingGuardrails,
   protocolNameForDisplay,
+  activityBudget,
+  normalizeActivityLevel,
+  activityReminder,
   validateStrategySignal,
   weeklyCheckList,
 } from './lib/strategy.ts';
@@ -83,6 +86,8 @@ for (const row of board) {
   summarizeBand(signal.band);
   fundingGuardrails(signal.band);
   protocolNameForDisplay(row.name);
+  activityBudget(row.tvl_usd * 0.000001, 4, 2);
+  activityReminder(normalizeActivityLevel('weekly'));
 }
 
 mkdirSync(out, { recursive: true });
