@@ -30,6 +30,8 @@ import {
   normalizeActivityLevel,
   activityReminder,
   RISK_MATRIX,
+  escalationRule,
+  repeatedWarningCount,
   validateStrategySignal,
   weeklyCheckList,
 } from './lib/strategy.ts';
@@ -90,6 +92,8 @@ for (const row of board) {
   activityBudget(row.tvl_usd * 0.000001, 4, 2);
   activityReminder(normalizeActivityLevel('weekly'));
   RISK_MATRIX.length;
+  escalationRule(0);
+  repeatedWarningCount([]);
 }
 
 mkdirSync(out, { recursive: true });

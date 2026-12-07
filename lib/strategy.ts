@@ -527,3 +527,25 @@ export const RISK_MATRIX: RiskMatrixRow[] = [
     response: 'Recalculate expected value and reduce the position.',
   },
 ];
+
+export interface EscalationRule {
+  failedChecks: number;
+  action: 'continue' | 'review' | 'pause' | 'exit';
+}
+
+export function escalationRule(failedChecks: number): EscalationRule {
+  if (failedChecks <= 0) return { failedChecks: 0, action: 'continue' };
+  if (failedChecks === 1) return { failedChecks: 1, action: 'review' };
+  if (failedChecks === 2) return { failedChecks: 2, action: 'pause' };
+  return { failedChecks, action: 'exit' };
+}
+
+export function riskMatrixAction(trigger: string): string {
+  const row = RISK_MATRIX.find((entry) => entry.trigger.toLowerCase() === trigger.toLowerCase());
+  return row ? row.response : 'Pause activity and verify the protocol status.';
+}
+
+export function repeatedWarningCount(warnings: string[]): number {
+  const unique = new Set(warnings.map((warning) => warning.trim().toLowerCase()).filter(Boolean));
+  return unique.size;
+}
