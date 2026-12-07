@@ -24,6 +24,8 @@ import {
   positionPlan,
   reviewCadenceForBand,
   summarizeBand,
+  fundingGuardrails,
+  protocolNameForDisplay,
   validateStrategySignal,
   weeklyCheckList,
 } from './lib/strategy.ts';
@@ -79,6 +81,8 @@ for (const row of board) {
   estimateMonthlyGas(row.chains[0] ?? null, 4);
   reviewCadenceForBand(signal.band);
   summarizeBand(signal.band);
+  fundingGuardrails(signal.band);
+  protocolNameForDisplay(row.name);
 }
 
 mkdirSync(out, { recursive: true });

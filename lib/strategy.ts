@@ -425,3 +425,35 @@ export function summarizeBand(band: RiskBand): string {
   if (band === 'balanced') return 'Mixed evidence that warrants measured qualification.';
   return 'Weak or incomplete evidence that warrants only an experimental position.';
 }
+
+export interface FundingGuardrail {
+  maximumPercentOfPortfolio: number;
+  maximumPercentPerProtocol: number;
+  minimumReviewIntervalDays: number;
+}
+
+export function fundingGuardrails(band: RiskBand): FundingGuardrail {
+  if (band === 'conservative') {
+    return {
+      maximumPercentOfPortfolio: 5,
+      maximumPercentPerProtocol: 2,
+      minimumReviewIntervalDays: 7,
+    };
+  }
+  if (band === 'balanced') {
+    return {
+      maximumPercentOfPortfolio: 2,
+      maximumPercentPerProtocol: 1,
+      minimumReviewIntervalDays: 5,
+    };
+  }
+  return {
+    maximumPercentOfPortfolio: 1,
+    maximumPercentPerProtocol: 0.25,
+    minimumReviewIntervalDays: 3,
+  };
+}
+
+export function protocolNameForDisplay(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').slice(0, 80);
+}
