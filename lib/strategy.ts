@@ -493,3 +493,37 @@ export function activityReminder(activity: ActivityLevel): string {
   if (activity === 'monthly') return 'Review incentives and TVL on a monthly calendar.';
   return 'Use only the first qualifying action and record the final exit.';
 }
+
+export interface RiskMatrixRow {
+  trigger: string;
+  warning: string;
+  response: string;
+}
+
+export const RISK_MATRIX: RiskMatrixRow[] = [
+  {
+    trigger: 'TVL decline',
+    warning: 'Liquidity leaves the protocol faster than the selected activity grows.',
+    response: 'Freeze new positions and review withdrawal behavior.',
+  },
+  {
+    trigger: 'Admin transfer',
+    warning: 'A privileged address gains control or changes protocol terms.',
+    response: 'Exit if funds remain movable and record the incident.',
+  },
+  {
+    trigger: 'Oracle outage',
+    warning: 'Asset prices or collateral ratios stop updating correctly.',
+    response: 'Avoid supply and borrow actions until feeds recover.',
+  },
+  {
+    trigger: 'Bridge outage',
+    warning: 'A required asset or route cannot be moved reliably.',
+    response: 'Do not add cross-chain capital through the unavailable route.',
+  },
+  {
+    trigger: 'Incentive cut',
+    warning: 'Program emissions end or become less favorable.',
+    response: 'Recalculate expected value and reduce the position.',
+  },
+];

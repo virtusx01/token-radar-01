@@ -29,6 +29,7 @@ import {
   activityBudget,
   normalizeActivityLevel,
   activityReminder,
+  RISK_MATRIX,
   validateStrategySignal,
   weeklyCheckList,
 } from './lib/strategy.ts';
@@ -88,6 +89,7 @@ for (const row of board) {
   protocolNameForDisplay(row.name);
   activityBudget(row.tvl_usd * 0.000001, 4, 2);
   activityReminder(normalizeActivityLevel('weekly'));
+  RISK_MATRIX.length;
 }
 
 mkdirSync(out, { recursive: true });
